@@ -1,0 +1,67 @@
+{
+  "listen_addr": "127.0.0.1:8080",
+  "targets": [
+    {
+      "id": "icmp-public-a",
+      "name": "公共解析节点 A",
+      "kind": "icmp",
+      "host": "223.5.5.5",
+      "fallback_port": 53,
+      "timeout_ms": 1500,
+      "enabled": true
+    },
+    {
+      "id": "icmp-public-b",
+      "name": "公共解析节点 B",
+      "kind": "icmp",
+      "host": "119.29.29.29",
+      "fallback_port": 53,
+      "timeout_ms": 1500,
+      "enabled": true
+    },
+    {
+      "id": "tcp-dns",
+      "name": "DNS 服务端口",
+      "kind": "tcp",
+      "host": "223.5.5.5",
+      "port": 53,
+      "timeout_ms": 1500,
+      "enabled": true
+    },
+    {
+      "id": "tcp-https",
+      "name": "HTTPS 端口",
+      "kind": "tcp",
+      "host": "example.com",
+      "port": 443,
+      "timeout_ms": 2000,
+      "enabled": true
+    },
+    {
+      "id": "dns-lookup",
+      "name": "域名解析",
+      "kind": "dns",
+      "host": "223.5.5.5",
+      "domain": "example.com",
+      "timeout_ms": 2000,
+      "enabled": true
+    }
+  ],
+  "alert": {
+    "interval_sec": 30,
+    "failure_threshold": 3,
+    "cooldown_min": 10,
+    "notify_recovery": true
+  },
+  "smtp": {
+    "enabled": false,
+    "host": "",
+    "port": 25,
+    "security": "none",
+    "skip_verify": false,
+    "username": "",
+    "from": "",
+    "to": [],
+    "subject_prefix": "[网络探测]"
+  }
+}

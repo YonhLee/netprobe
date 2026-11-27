@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网络探测 · netprobe</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <div><h1>网络探测</h1><span class="sub">netprobe · 连通性监测</span></div>
+    </div>
+    <div id="overview" class="overview"></div>
+  </header>
+
+  <div id="banner" class="banner hidden"></div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>探测状态</h2>
+      <span id="last-round" class="muted"></span>
+    </div>
+    <div id="targets" class="cards"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>本机信息</h2>
+      <div class="refresh-ctl">
+        <span class="muted">刷新间隔</span>
+        <select id="local-interval">
+          <option value="10000">10 秒</option>
+          <option value="60000">1 分钟</option>
+          <option value="300000" selected>5 分钟</option>
+          <option value="3600000">1 小时</option>
+        </select>
+        <button id="local-refresh" class="btn tiny">立即刷新</button>
+        <span id="local-time" class="muted"></span>
+      </div>
+    </div>
+    <div class="local-grid">
+      <div class="local-module">
+        <h3>网卡信息</h3>
+        <div id="interfaces" class="local-body"></div>
+      </div>
+      <div class="local-module">
+        <h3>DNS 服务器</h3>
+        <div id="dns-servers" class="local-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>配置</h2>
+      <div class="tabs">
+        <button class="tab active" data-tab="targets">探测目标</button>
+        <button class="tab" data-tab="alert">告警策略</button>
+        <button class="tab" data-tab="mail">邮件设置</button>
+      </div>
+    </div>
+
+    <div id="tab-targets" class="tab-body">
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>名称</th><th>类型</th><th>地址 / DNS 服务器</th><th>端口</th>
+              <th>解析域名</th><th>降级端口</th><th>超时 ms</th><th>启用</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="target-rows"></tbody>
+        </table>
+      </div>
+      <div class="row-actions"><button id="add-row" class="btn ghost">新增目标</button></div>
+      <p class="hint">icmp 填「地址 + 降级端口」；tcp 填「地址 + 端口」；dns 填「服务器 + 解析域名」。不适用的列留空即可。</p>
+    </div>
+
+    <div id="tab-alert" class="tab-body hidden">
+      <div class="form-grid">
+        <label>探测周期（秒，最小 5）<input id="interval" type="number" min="5"></label>
+        <label>连续失败阈值（次）<input id="threshold" type="number" min="1"></label>
+        <label>告警冷却（分钟，0 表示不抑制）<input id="cooldown" type="number" min="0"></label>
+        <label class="check"><input id="notify-recovery" type="checkbox"> 恢复时发送通知邮件</label>
+      </div>
+      <p class="hint">异常判定：连续失败达到阈值才触发告警；连续成功 2 次判定恢复。冷却期内不重复发送告警邮件，但界面状态持续更新。</p>
+    </div>
+
+    <div id="tab-mail" class="tab-body hidden">
+      <div class="form-grid">
+        <label class="check wide"><input id="smtp-enabled" type="checkbox"> 启用邮件告警</label>
+        <label>SMTP 主机<input id="smtp-host" placeholder="内部邮件服务器地址"></label>
+        <label>端口<input id="smtp-port" type="number" min="1" max="65535"></label>
+        <label>加密方式
+          <select id="smtp-security">
+            <option value="none">无（明文，常见 25）</option>
+            <option value="starttls">STARTTLS（常见 587）</option>
+            <option value="ssl">SSL / TLS（常见 465）</option>
+          </select>
+        </label>
+        <label>用户名（留空表示匿名）<input id="smtp-username" autocomplete="off"></label>
+        <label>发件人<input id="smtp-from" placeholder="netprobe@example.local"></label>
+        <label class="wide">收件人（多个用英文逗号分隔）<input id="smtp-to" placeholder="ops@example.local, admin@example.local"></label>
+        <label>主题前缀<input id="smtp-prefix"></label>
+        <label class="check wide"><input id="smtp-skip-verify" type="checkbox"> 跳过 TLS 证书校验（仅限内网自签证书场景）</label>
+      </div>
+      <p class="hint">密码不写入配置文件、也不经页面传输，请在启动程序前设置环境变量 <code>NETPROBE_SMTP_PASS</code>。当前状态：<strong id="smtp-pass-state">-</strong>。</p>
+    </div>
+
+    <div class="config-actions">
+      <button id="save-config" class="btn primary">保存配置</button>
+      <button id="mail-test" class="btn ghost">发送测试邮件</button>
+      <span id="save-hint" class="muted">测试邮件使用已保存的配置，请先保存。</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>最近事件</h2><span class="muted">按日写入 logs 目录</span></div>
+    <div id="events" class="events"></div>
+  </section>
+
+  <footer class="footer">netprobe 1.0.0 · 仅监听本机时请在部署机器上访问 · 探测状态每 3 秒刷新 · 本机信息默认每 5 分钟刷新</footer>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js"></script>
+</body>
+</html>
